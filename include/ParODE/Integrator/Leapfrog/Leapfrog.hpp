@@ -2,17 +2,16 @@
 
 #include <utility>
 
-#include "ODEState.hpp"
-#include "ParallelExecutor.hpp"
+#include "ParODE/ParallelExecutor/ParallelExecutor.hpp"
+#include "ParODE/State/State.hpp"
 
 namespace ParODE {
 struct Leapfrog {
-  template <ODEState StateType, typename ODE, typename Output,
+  template <State StateType, typename ODE, typename Output,
             typename ParallelExecutor>
-  static void integrate(StateType x0,
-                        ode_state_traits<StateType>::value_type t0,
-                        ode_state_traits<StateType>::value_type tf,
-                        ode_state_traits<StateType>::value_type dt, ODE ode,
+  static void integrate(StateType x0, state_traits<StateType>::value_type t0,
+                        state_traits<StateType>::value_type tf,
+                        state_traits<StateType>::value_type dt, ODE ode,
                         Output& output, ParallelExecutor& exe) {
     static constexpr auto n_var = x0.size();
     static constexpr auto n_dof = n_var / 2;
@@ -41,14 +40,14 @@ struct Leapfrog {
     }
   }
 
-  template <ODEState StateType>
+  template <State StateType>
   struct detail {
-    using ODEStateTraits = ode_state_traits<StateType>;
-    using ValueType = ODEStateTraits::value_type;
-    static constexpr auto n_var = ODEStateTraits::size;
+    using StateTraits = state_traits<StateType>;
+    using ValueType = StateTraits::value_type;
+    static constexpr auto n_var = StateTraits::size;
     static constexpr auto n_dof = n_var / 2;
-    using StateSpan = ODEStateTraits::span_type;
-    using ConstStateSpan = ODEStateTraits::const_span_type;
+    using StateSpan = StateTraits::span_type;
+    using ConstStateSpan = StateTraits::const_span_type;
 
     using DofSpan =
         decltype(std::declval<StateSpan>().template subspan<0, n_dof>());
