@@ -16,7 +16,7 @@ class RawOutput {
   auto save_state(double t, StateType const& x) {
     times_.push_back(t);
     states_.push_back({});
-    x.copy_to_span(span(states_.back()));
+    copy_to_span(x, span(states_.back()));
   }
 
   auto const& times() const { return times_; }

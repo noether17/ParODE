@@ -45,8 +45,8 @@ class HeapState {
   auto* data() { return state_array_.get(); }
   auto const* data() const { return state_array_.get(); }
 
-  void copy_to_span(std::span<T, N> dest) const {
-    std::copy(state_array_.get(), state_array_.get() + N, dest.data());
+  friend void copy_to_span(HeapState const& state, std::span<T, N> dest) {
+    std::copy(state.data(), state.data() + N, dest.data());
   }
   friend auto span(HeapState& state) {
     return std::span<T, N>{state.data(), state.size()};
@@ -65,4 +65,4 @@ class HeapState {
 template <typename R>
 HeapState(R&&) -> HeapState<typename std::remove_reference_t<R>::value_type,
                             std::tuple_size_v<std::remove_reference_t<R>>>;
-}
+}  // namespace ParODE

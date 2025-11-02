@@ -1,10 +1,27 @@
 #pragma once
 
 #include <concepts>
+#include <span>
 #include <type_traits>
 #include <utility>
 
 namespace ParODE {
+template <typename StateType>
+constexpr auto span(StateType& state) {
+  constexpr auto size =
+      std::integral_constant<std::size_t, StateType{}.size()>::value;
+  return std::span<typename StateType::value_type, size>{state.data(),
+                                                         state.size()};
+}
+
+template <typename StateType>
+constexpr auto span(StateType const& state) {
+  constexpr auto size =
+      std::integral_constant<std::size_t, StateType{}.size()>::value;
+  return std::span<typename StateType::value_type const, size>{state.data(),
+                                                               state.size()};
+}
+
 template <typename T>
 class state_traits;
 
@@ -22,6 +39,12 @@ class state_traits<StateManager<T, N>> {
   using span_type = decltype(deduce_span(std::declval<type&>()));
   using const_span_type = decltype(deduce_span(std::declval<const type&>()));
 };
+
+template <typename StateType>
+constexpr auto copy_to_span(StateType const& state,
+                            typename state_traits<StateType>::span_type dest) {
+  std::copy(state.data(), state.data() + state.size(), dest.data());
+}
 
 template <typename T>
 concept State = requires {
@@ -43,6 +66,7 @@ requires {
     std::same_as<typename state_traits<T>::const_span_type>;
 };
 
+namespace detail {
 template <typename T, std::size_t M>
 struct resized_state;
 
@@ -52,7 +76,8 @@ template <template <typename, std::size_t> typename StateManager, typename T,
 struct resized_state<StateManager<T, N>, M> {
   using type = StateManager<T, M>;
 };
+}  // namespace detail
 
 template <State StateType, std::size_t M>
-using ResizedState = resized_state<StateType, M>::type;
+using ResizedState = detail::resized_state<StateType, M>::type;
 }  // namespace ParODE
