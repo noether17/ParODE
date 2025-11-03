@@ -5,12 +5,13 @@
 #include <span>
 #include <vector>
 
+#include "ParODE/Integrator/EmbRK/ButcherTableau.hpp"
 #include "ParODE/ODE/ODE.hpp"
 #include "ParODE/ParallelExecutor/ParallelExecutor.hpp"
 #include "ParODE/State/State.hpp"
 
 namespace ParODE {
-template <typename ButcherTableau>
+template <ButcherTableau BT>
 struct EmbRK {
   template <typename ODEType, typename Output, typename ParallelExecutor,
             State StateType>
@@ -22,9 +23,9 @@ struct EmbRK {
     static constexpr auto n_var = x0.size();
     static constexpr auto max_step_scale = 6.0;
     static constexpr auto min_step_scale = 0.33;
-    static constexpr auto q = std::min(ButcherTableau::p, ButcherTableau::pt);
+    static constexpr auto q = std::min(BT::p, BT::pt);
     static auto const safety_factor = std::pow(0.38, (1.0 / (1.0 + q)));
-    auto ks = ResizedState<StateType, ButcherTableau::n_stages * n_var>{};
+    auto ks = ResizedState<StateType, BT::n_stages * n_var>{};
 
     auto dt =
         detail<StateType>::estimate_initial_step(exe, x0, atol, rtol, ode);
@@ -38,7 +39,7 @@ struct EmbRK {
       // evaluate stages
       auto k_stage_view = span(ks).template subspan<0, n_var>();
       ode(exe, span(x0), k_stage_view);
-      for (auto stage = 1; stage < ButcherTableau::n_stages; ++stage) {
+      for (auto stage = 1; stage < BT::n_stages; ++stage) {
         call_kernel<detail<StateType>::rk_stage_kernel>(
             exe, n_var, stage, dt, span(temp_state), span(ks), span(x0));
         k_stage_view = decltype(k_stage_view){ks.data() + stage * n_var, n_var};
@@ -91,9 +92,8 @@ struct EmbRK {
 
     static constexpr auto rk_stage_kernel(
         std::size_t i, std::size_t stage, ValueType dt, SpanType temp_state,
-        std::span<ValueType const, ButcherTableau::n_stages * n_var> ks,
-        ConstSpanType x0) {
-      constexpr auto a = ButcherTableau::a;
+        std::span<ValueType const, BT::n_stages * n_var> ks, ConstSpanType x0) {
+      constexpr auto a = BT::a;
       temp_state[i] = 0.0;
       for (auto j = 0ul; j < stage; ++j) {
         temp_state[i] += a[stage - 1][j] * ks[j * n_var + i];
@@ -103,19 +103,18 @@ struct EmbRK {
 
     static constexpr auto update_state_and_error_kernel(
         std::size_t i, ValueType dt, SpanType x, SpanType error_estimate,
-        std::span<ValueType, ButcherTableau::n_stages * n_var> ks,
-        ConstSpanType x0) {
-      constexpr auto b = ButcherTableau::b;
+        std::span<ValueType, BT::n_stages * n_var> ks, ConstSpanType x0) {
+      constexpr auto b = BT::b;
       constexpr auto db = [] {
-        auto db = ButcherTableau::b;
-        for (auto i = 0; i < ButcherTableau::n_stages; ++i) {
-          db[i] -= ButcherTableau::bt[i];
+        auto db = BT::b;
+        for (auto i = 0; i < BT::n_stages; ++i) {
+          db[i] -= BT::bt[i];
         }
         return db;
       }();
       x[i] = 0.0;
       error_estimate[i] = 0.0;
-      for (auto j = 0; j < ButcherTableau::n_stages; ++j) {
+      for (auto j = 0; j < BT::n_stages; ++j) {
         x[i] += b[j] * ks[j * n_var + i];
         error_estimate[i] += db[j] * ks[j * n_var + i];
       }
@@ -194,7 +193,7 @@ struct EmbRK {
       call_kernel<difference_kernel>(exe, n_var, span(df), span(f0));
       auto d2 = rk_norm(exe, df, error_target) / dt0;
 
-      constexpr auto p = ButcherTableau::p;
+      constexpr auto p = BT::p;
       auto dt1 = (std::max(d1, d2) <= 1.0e-15)
                      ? std::max(1.0e-6, dt0 * 1.0e-3)
                      : std::pow(0.01 / std::max(d1, d2), (1.0 / (1.0 + p)));
