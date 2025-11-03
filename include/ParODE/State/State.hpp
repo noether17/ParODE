@@ -6,20 +6,52 @@
 #include <utility>
 
 namespace ParODE {
+namespace detail {
+template <typename T>
+concept HasStaticConstexprSize =
+    requires { std::integral_constant<std::size_t, T::size()>{}; };
+
+template <typename T>
+concept HasMemberConstexprSize =
+    requires { std::integral_constant<std::size_t, T{}.size()>{}; };
+
+template <typename T>
+concept HasConstexprSize =
+    HasStaticConstexprSize<T> or HasMemberConstexprSize<T>;
+
+template <typename T>
+constexpr std::size_t state_size()
+  requires HasConstexprSize<T>
+{
+  if constexpr (HasStaticConstexprSize<T>) {
+    return T::size();
+  }
+  return std::remove_cvref_t<T>{}.size();
+}
+
+template <typename T>
+struct state_value_type_helper;
+template <template <typename, std::size_t> typename StateManager, typename T,
+          std::size_t N>
+struct state_value_type_helper<StateManager<T, N>> {
+  using type = T;
+};
+template <typename StateType>
+using state_value_type = state_value_type_helper<StateType>::type;
+}  // namespace detail
+
 template <typename StateType>
 constexpr auto span(StateType& state) {
-  constexpr auto size =
-      std::integral_constant<std::size_t, StateType{}.size()>::value;
-  return std::span<typename StateType::value_type, size>{state.data(),
-                                                         state.size()};
+  using value_type = detail::state_value_type<StateType>;
+  constexpr auto size = detail::state_size<StateType>();
+  return std::span<value_type, size>{state.data(), state.size()};
 }
 
 template <typename StateType>
 constexpr auto span(StateType const& state) {
-  constexpr auto size =
-      std::integral_constant<std::size_t, StateType{}.size()>::value;
-  return std::span<typename StateType::value_type const, size>{state.data(),
-                                                               state.size()};
+  using const_value_type = detail::state_value_type<StateType> const;
+  constexpr auto size = detail::state_size<StateType>();
+  return std::span<const_value_type, size>{state.data(), state.size()};
 }
 
 template <typename T>

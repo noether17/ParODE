@@ -45,16 +45,6 @@ class HeapState {
   auto* data() { return state_array_.get(); }
   auto const* data() const { return state_array_.get(); }
 
-  friend void copy_to_span(HeapState const& state, std::span<T, N> dest) {
-    std::copy(state.data(), state.data() + N, dest.data());
-  }
-  friend auto span(HeapState& state) {
-    return std::span<T, N>{state.data(), state.size()};
-  }
-  friend auto span(HeapState const& state) {
-    return std::span<T const, N>{state.data(), state.size()};
-  }
-
   auto& operator[](std::size_t i) { return state_array_[i]; }
   auto const& operator[](std::size_t i) const { return state_array_[i]; }
 
