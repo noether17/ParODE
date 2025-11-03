@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <array>
+
 #include "ExponentialTest.hpp"
 #include "NBodyTest.hpp"
 #include "ParODE/Integrator/EmbRK/DOPRI5.hpp"
@@ -23,7 +25,7 @@ class SingleThreadedRKEmbeddedTest : public testing::Test {
  * than the actual requirements. If an intentional change in algorithm results
  * in small differences in output, these values may be updated. */
 TEST_F(SingleThreadedRKEmbeddedTest, HE21VanDerPolConsistencyTest) {
-  auto test = VanDerPolTest<ParODE::HeapState>{};
+  auto test = VanDerPolTest<std::array>{};
 
   ParODE::EmbRK<ParODE::HE21>::integrate(test.x0, test.t0, test.tf, test.atol,
                                          test.rtol, test, test.output,
@@ -47,7 +49,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, HE21VanDerPolConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, HE21ExponentialConsistencyTest) {
-  auto test = ExponentialTest<ParODE::HeapState>{};
+  auto test = ExponentialTest<std::array>{};
 
   ParODE::EmbRK<ParODE::HE21>::integrate(test.x0, test.t0, test.tf, test.atol,
                                          test.rtol, test, test.output,
@@ -79,7 +81,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, HE21ExponentialConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, RKF45VanDerPolConsistencyTest) {
-  auto test = VanDerPolTest<ParODE::HeapState>{};
+  auto test = VanDerPolTest<std::array>{};
 
   ParODE::EmbRK<ParODE::RKF45>::integrate(test.x0, test.t0, test.tf, test.atol,
                                           test.rtol, test, test.output,
@@ -103,7 +105,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, RKF45VanDerPolConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, RKF45ExponentialConsistencyTest) {
-  auto test = ExponentialTest<ParODE::HeapState>{};
+  auto test = ExponentialTest<std::array>{};
 
   ParODE::EmbRK<ParODE::RKF45>::integrate(test.x0, test.t0, test.tf, test.atol,
                                           test.rtol, test, test.output,
@@ -135,7 +137,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, RKF45ExponentialConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, DOPRI5VanDerPolConsistencyTest) {
-  auto test = VanDerPolTest<ParODE::HeapState>{};
+  auto test = VanDerPolTest<std::array>{};
 
   ParODE::EmbRK<ParODE::DOPRI5>::integrate(test.x0, test.t0, test.tf, test.atol,
                                            test.rtol, test, test.output,
@@ -159,7 +161,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, DOPRI5VanDerPolConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, DOPRI5ExponentialConsistencyTest) {
-  auto test = ExponentialTest<ParODE::HeapState>{};
+  auto test = ExponentialTest<std::array>{};
 
   ParODE::EmbRK<ParODE::DOPRI5>::integrate(test.x0, test.t0, test.tf, test.atol,
                                            test.rtol, test, test.output,
@@ -191,7 +193,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, DOPRI5ExponentialConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, DVERKVanDerPolConsistencyTest) {
-  auto test = VanDerPolTest<ParODE::HeapState>{};
+  auto test = VanDerPolTest<std::array>{};
 
   ParODE::EmbRK<ParODE::DVERK>::integrate(test.x0, test.t0, test.tf, test.atol,
                                           test.rtol, test, test.output,
@@ -215,7 +217,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, DVERKVanDerPolConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, DVERKExponentialConsistencyTest) {
-  auto test = ExponentialTest<ParODE::HeapState>{};
+  auto test = ExponentialTest<std::array>{};
 
   ParODE::EmbRK<ParODE::DVERK>::integrate(test.x0, test.t0, test.tf, test.atol,
                                           test.rtol, test, test.output,
@@ -247,7 +249,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, DVERKExponentialConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, RKF78VanDerPolConsistencyTest) {
-  auto test = VanDerPolTest<ParODE::HeapState>{};
+  auto test = VanDerPolTest<std::array>{};
 
   ParODE::EmbRK<ParODE::RKF78>::integrate(test.x0, test.t0, test.tf, test.atol,
                                           test.rtol, test, test.output,
@@ -271,7 +273,7 @@ TEST_F(SingleThreadedRKEmbeddedTest, RKF78VanDerPolConsistencyTest) {
 }
 
 TEST_F(SingleThreadedRKEmbeddedTest, RKF78ExponentialConsistencyTest) {
-  auto test = ExponentialTest<ParODE::HeapState>{};
+  auto test = ExponentialTest<std::array>{};
 
   ParODE::EmbRK<ParODE::RKF78>::integrate(test.x0, test.t0, test.tf, test.atol,
                                           test.rtol, test, test.output,
