@@ -5,17 +5,19 @@
 #include <span>
 #include <vector>
 
+#include "ParODE/ODE/ODE.hpp"
 #include "ParODE/ParallelExecutor/ParallelExecutor.hpp"
 #include "ParODE/State/State.hpp"
 
 namespace ParODE {
 template <typename ButcherTableau>
 struct EmbRK {
-  template <typename ODE, typename Output, typename ParallelExecutor,
+  template <typename ODEType, typename Output, typename ParallelExecutor,
             State StateType>
-  static void integrate(StateType x0, state_traits<StateType>::value_type t0,
-                        state_traits<StateType>::value_type tf, StateType atol,
-                        StateType rtol, ODE ode, Output& output,
+    requires ODE<ODEType, ParallelExecutor, StateSpanType<StateType>>
+  static void integrate(StateType x0, StateValueType<StateType> t0,
+                        StateValueType<StateType> tf, StateType atol,
+                        StateType rtol, ODEType ode, Output& output,
                         ParallelExecutor& exe) {
     static constexpr auto n_var = x0.size();
     static constexpr auto max_step_scale = 6.0;
@@ -82,11 +84,10 @@ struct EmbRK {
 
   template <State StateType>
   struct detail {
-    using StateTraits = state_traits<StateType>;
-    using ValueType = StateTraits::value_type;
-    static constexpr auto n_var = StateTraits::size;
-    using SpanType = StateTraits::span_type;
-    using ConstSpanType = StateTraits::const_span_type;
+    using ValueType = StateValueType<StateType>;
+    static constexpr auto n_var = state_size<StateType>();
+    using SpanType = StateSpanType<StateType>;
+    using ConstSpanType = StateConstSpanType<StateType>;
 
     static constexpr auto rk_stage_kernel(
         std::size_t i, std::size_t stage, ValueType dt, SpanType temp_state,
@@ -167,11 +168,12 @@ struct EmbRK {
       df[i] -= f0[i];
     }
 
-    template <typename ODE, typename ParallelExecutor>
+    template <typename ODEType, typename ParallelExecutor>
+      requires ODE<ODEType, ParallelExecutor, SpanType>
     static auto estimate_initial_step(ParallelExecutor& exe,
                                       StateType const& x0,
                                       StateType const& atol,
-                                      StateType const& rtol, ODE& ode) {
+                                      StateType const& rtol, ODEType& ode) {
       auto const n_var = std::ssize(x0);
 
       auto error_target = StateType{};
