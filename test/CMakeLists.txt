@@ -15,6 +15,12 @@ target_include_directories(NBodyTest
 )
 target_link_libraries(NBodyTest INTERFACE ParODE::ParODE)
 
+add_library(SinusoidalTest INTERFACE SinusoidalTest.hpp)
+target_include_directories(SinusoidalTest
+  INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(SinusoidalTest INTERFACE ParODE::ParODE)
+
 add_library(VanDerPolTest INTERFACE VanDerPolTest.hpp)
 target_include_directories(VanDerPolTest
   INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}
@@ -31,6 +37,28 @@ target_link_libraries(SingleThreadedEmbRKTest
   VanDerPolTest
 )
 add_test(NAME SingleThreadedEmbRKTest COMMAND SingleThreadedEmbRKTest)
+
+add_executable(SingleThreadedLeapfrogTest SingleThreadedLeapfrogTest.cpp)
+target_link_libraries(SingleThreadedLeapfrogTest
+  GTest::GTest
+  GTest::Main
+  ParODE::ParODE
+  ExponentialTest
+  NBodyTest
+  VanDerPolTest
+)
+add_test(NAME SingleThreadedLeapfrogTest COMMAND SingleThreadedLeapfrogTest)
+
+add_executable(ThreadPoolLeapfrogTest ThreadPoolLeapfrogTest.cpp)
+target_link_libraries(ThreadPoolLeapfrogTest
+  GTest::GTest
+  GTest::Main
+  ParODE::ParODE
+  ExponentialTest
+  NBodyTest
+  VanDerPolTest
+)
+add_test(NAME ThreadPoolLeapfrogTest COMMAND ThreadPoolLeapfrogTest)
 
 add_executable(ThreadPoolEmbRKTest ThreadPoolEmbRKTest.cpp)
 target_link_libraries(ThreadPoolEmbRKTest
@@ -61,6 +89,18 @@ if (CMAKE_CUDA_COMPILER)
     VanDerPolTest
   )
   add_test(NAME CudaEmbRKTest COMMAND CudaEmbRKTest)
+
+  add_executable(CudaLeapfrogTest CudaLeapfrogTest.cu)
+  target_link_libraries(CudaLeapfrogTest
+    GTest::GTest
+    GTest::Main
+    ParODE::ParODE
+    ExponentialTest
+    NBodyTest
+    VanDerPolTest
+  )
+  add_test(NAME CudaLeapfrogTest COMMAND CudaLeapfrogTest)
+
   set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} \
     -Xcompiler -Wall \
     -Xcompiler -Wextra \
