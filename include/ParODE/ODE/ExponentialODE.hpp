@@ -1,13 +1,15 @@
 #pragma once
 
 #include <array>
+#include <concepts>
 #include <span>
 
 #include "ParODE/ParallelExecutor/ParallelExecutor.hpp"
 
 namespace ParODE {
-template <typename ValueType, int n_var>
+template <std::floating_point ValueType, std::size_t n_var_>
 struct ExponentialODE {
+  static constexpr auto n_var = n_var_;
   using State = std::array<ValueType, n_var>;
   using StateSpan = std::span<ValueType, n_var>;
   using ConstStateSpan = std::span<ValueType const, n_var>;
