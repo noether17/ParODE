@@ -3,7 +3,6 @@
 #include <array>
 #include <cmath>
 #include <span>
-#include <type_traits>
 
 #include "ParODE/ParallelExecutor/ParallelExecutor.hpp"
 

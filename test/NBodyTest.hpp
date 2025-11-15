@@ -10,20 +10,18 @@
 template <template <typename, std::size_t> typename StateType>
 struct NBodyTest : ParODE::NBodyODE<double, 5> {
   static constexpr auto x0_data =
-      std::array{1.657666,  0.0,       0.0, 0.439775,  -0.169717, 0.0,
-                 -1.268608, -0.267651, 0.0, -1.268608, 0.267651,  0.0,
-                 0.439775,  0.169717,  0.0, 0.0,       -0.593786, 0.0,
-                 1.822785,  0.128248,  0.0, 1.271564,  0.168645,  0.0,
-                 -1.271564, 0.168645,  0.0, -1.822785, 0.128248,  0.0};
+      State{1.657666,  0.0,       0.0, 0.439775,  -0.169717, 0.0,
+            -1.268608, -0.267651, 0.0, -1.268608, 0.267651,  0.0,
+            0.439775,  0.169717,  0.0, 0.0,       -0.593786, 0.0,
+            1.822785,  0.128248,  0.0, 1.271564,  0.168645,  0.0,
+            -1.271564, 0.168645,  0.0, -1.822785, 0.128248,  0.0};
   static constexpr auto masses = std::array{1.0, 1.0, 1.0, 1.0, 1.0};
-  static constexpr auto n_var = x0_data.size();
-  static constexpr auto n_particles = n_var / 6;
   static inline auto const x0 = StateType{x0_data};
   static constexpr auto t0 = 0.0;
   static constexpr auto tf = 6.3;
   static constexpr auto tol = 1.0e-10;
   static constexpr auto tol_array = [] {
-    auto temp = std::array<double, n_var>{};
+    auto temp = State{};
     std::fill(temp.begin(), temp.end(), tol);
     return temp;
   }();
