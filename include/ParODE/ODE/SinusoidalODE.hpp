@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <concepts>
 #include <span>
 
@@ -10,6 +11,7 @@ template <std::floating_point ValueType, std::size_t n_degrees_of_freedom>
 struct SinusoidalODE {
   static constexpr auto n_var = 2 * n_degrees_of_freedom;
 
+  using State = std::array<ValueType, n_var>;
   using StateSpan = std::span<ValueType, n_var>;
   using ConstStateSpan = std::span<ValueType const, n_var>;
   using VectorSpan = std::span<ValueType, n_degrees_of_freedom>;
@@ -17,22 +19,15 @@ struct SinusoidalODE {
 
   ValueType angular_frequency{1.0};
 
-  constexpr void operator()(auto& exe, ConstStateSpan pos_vel,
-                            StateSpan vel_acc) {
-    auto const pos_in = pos_vel.template subspan<0, n_degrees_of_freedom>();
-    auto const vel_in =
-        pos_vel.template subspan<n_degrees_of_freedom, n_degrees_of_freedom>();
-    auto const vel_out = vel_acc.template subspan<0, n_degrees_of_freedom>();
-    auto const acc_out =
-        vel_acc.template subspan<n_degrees_of_freedom, n_degrees_of_freedom>();
-
-    call_kernel<detail::init_vel_acc_kernel>(exe, n_degrees_of_freedom, vel_in,
-                                             vel_out, acc_out);
-    call_kernel<detail::acc_kernel>(exe, n_degrees_of_freedom, pos_in, acc_out,
+  constexpr void operator()(auto& exe, ConstStateSpan x, StateSpan dxdt) const {
+    call_kernel<detail::init_vel_acc_kernel>(exe, n_degrees_of_freedom, vel(x),
+                                             pos(dxdt), vel(dxdt));
+    call_kernel<detail::acc_kernel>(exe, n_degrees_of_freedom, pos(x),
+                                    vel(dxdt),
                                     angular_frequency * angular_frequency);
   }
 
-  constexpr void acc(auto& exe, ConstVectorSpan pos, VectorSpan acc) {
+  constexpr void acc(auto& exe, ConstVectorSpan pos, VectorSpan acc) const {
     call_kernel<detail::zero_vector_kernel>(exe, n_degrees_of_freedom, acc);
     call_kernel<detail::acc_kernel>(exe, n_degrees_of_freedom, pos, acc,
                                     angular_frequency * angular_frequency);

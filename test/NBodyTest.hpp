@@ -18,6 +18,7 @@ struct NBodyTest {
                  -1.271564, 0.168645,  0.0, -1.822785, 0.128248,  0.0};
   static constexpr auto masses = std::array{1.0, 1.0, 1.0, 1.0, 1.0};
   static constexpr auto n_var = x0_data.size();
+  static constexpr auto n_particles = n_var / 6;
   static inline auto const x0 = StateType{x0_data};
   static constexpr auto t0 = 0.0;
   static constexpr auto tf = 6.3;
@@ -31,7 +32,7 @@ struct NBodyTest {
   static inline auto const rtol = atol;
   constexpr auto operator()(auto& exe, std::span<double const, n_var> x,
                             std::span<double, n_var> dxdt) {
-    ParODE::NBodyODE<double, n_var>{}(exe, x, dxdt);
+    ParODE::NBodyODE<double, n_particles>{}(exe, x, dxdt);
   }
   ParODE::RawOutput<ParODE::HeapState<double, n_var>> output{};
 };
