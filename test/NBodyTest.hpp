@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <span>
 
 #include "ParODE/ODE/NBodyODE.hpp"
 #include "ParODE/Output/RawOutput.hpp"
@@ -9,7 +8,7 @@
 
 // Defines parameters for NBody test.
 template <template <typename, std::size_t> typename StateType>
-struct NBodyTest {
+struct NBodyTest : ParODE::NBodyODE<double, 5> {
   static constexpr auto x0_data =
       std::array{1.657666,  0.0,       0.0, 0.439775,  -0.169717, 0.0,
                  -1.268608, -0.267651, 0.0, -1.268608, 0.267651,  0.0,
@@ -30,9 +29,5 @@ struct NBodyTest {
   }();
   static inline auto const atol = StateType{tol_array};
   static inline auto const rtol = atol;
-  constexpr auto operator()(auto& exe, std::span<double const, n_var> x,
-                            std::span<double, n_var> dxdt) {
-    ParODE::NBodyODE<double, n_particles>{}(exe, x, dxdt);
-  }
   ParODE::RawOutput<ParODE::HeapState<double, n_var>> output{};
 };
