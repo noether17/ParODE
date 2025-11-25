@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <latch>
 #include <numeric>
@@ -26,13 +27,14 @@ bool spinlock(std::stop_token& stop_token, Predicate pred) {
 
 class ThreadPoolExecutor {
  public:
-  explicit ThreadPoolExecutor(int n_threads) : m_task_ready_flags(n_threads) {
-    for (auto thread_id = 0; thread_id < n_threads; ++thread_id) {
+  explicit ThreadPoolExecutor(std::size_t n_threads)
+      : m_task_ready_flags(n_threads) {
+    for (std::size_t thread_id = 0; thread_id < n_threads; ++thread_id) {
       m_threads.emplace_back(
           [this, thread_id, n_threads](std::stop_token stop_token) {
-            auto old_n_items = 0;
-            auto thread_begin = 0;
-            auto thread_end = 0;
+            auto old_n_items = std::size_t{};
+            auto thread_begin = std::size_t{};
+            auto thread_end = std::size_t{};
             while (true) {
               if (not spinlock(stop_token, [this, thread_id] {
                     return m_task_ready_flags[thread_id].load();
@@ -116,9 +118,9 @@ class ThreadPoolExecutor {
 
  private:
   std::stop_source m_stop_source{};
-  std::function<void(int, int)> m_task{};
+  std::function<void(std::size_t, std::size_t)> m_task{};
   std::vector<std::atomic_bool> m_task_ready_flags{};
-  std::atomic_int m_n_items{};
+  std::atomic_ulong m_n_items{};
   std::vector<std::jthread> m_threads{};
 };
 }  // namespace ParODE

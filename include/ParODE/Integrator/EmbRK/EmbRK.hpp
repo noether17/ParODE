@@ -183,7 +183,8 @@ struct EmbRK {
       ode(exe, span(x0), span(f0));
       auto d0 = rk_norm(exe, x0, error_target);
       auto d1 = rk_norm(exe, f0, error_target);
-      auto dt0 = (d0 < 1.0e-5 or d1 < 1.0e-5) ? 1.0e-6 : 0.01 * (d0 / d1);
+      auto dt0 = static_cast<ValueType>(
+          (d0 < 1.0e-5 or d1 < 1.0e-5) ? 1.0e-6 : 0.01 * (d0 / d1));
 
       auto x1 = StateType{};
       call_kernel<euler_step_kernel>(exe, n_var, span(x1), span(x0), span(f0),
@@ -194,10 +195,12 @@ struct EmbRK {
       auto d2 = rk_norm(exe, df, error_target) / dt0;
 
       constexpr auto p = BT::p;
-      auto dt1 = (std::max(d1, d2) <= 1.0e-15)
-                     ? std::max(1.0e-6, dt0 * 1.0e-3)
-                     : std::pow(0.01 / std::max(d1, d2), (1.0 / (1.0 + p)));
-      return std::min(100.0 * dt0, dt1);
+      auto dt1 = (std::max(d1, d2) <= static_cast<ValueType>(1.0e-15))
+                     ? std::max(static_cast<ValueType>(1.0e-6),
+                                dt0 * static_cast<ValueType>(1.0e-3))
+                     : std::pow(static_cast<ValueType>(0.01) / std::max(d1, d2),
+                                static_cast<ValueType>(1.0 / (1.0 + p)));
+      return std::min(static_cast<ValueType>(100.0) * dt0, dt1);
     }
   };
 };
