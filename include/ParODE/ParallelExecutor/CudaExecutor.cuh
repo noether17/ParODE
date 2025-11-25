@@ -2,12 +2,11 @@
 
 #include <cstddef>
 #include <limits>
+
 #include "ParODE/ParallelExecutor/ParallelExecutor.hpp"
 #include "ParODE/util/CudaErrorCheck.cuh"
 
 namespace ParODE {
-static constexpr auto block_size = 256;
-
 template <auto kernel, typename... Args>
 __global__ void cuda_call_kernel(std::size_t n_items, Args... args)
   requires Kernel<kernel, Args...>
@@ -19,11 +18,11 @@ __global__ void cuda_call_kernel(std::size_t n_items, Args... args)
   }
 }
 
-template <typename T, auto reduce, auto transform, typename... TransformArgs>
+template <std::size_t block_size, typename T, auto reduce, auto transform,
+          typename... TransformArgs>
 __global__ void cuda_transform_reduce(T* block_results, std::size_t n_items,
                                       TransformArgs... transform_args)
-  requires(Transform<transform, T, TransformArgs...> and
-           Reduction<reduce, T>)
+  requires(Transform<transform, T, TransformArgs...> and Reduction<reduce, T>)
 {
   __shared__ T cache[block_size];
   auto thread_result = T{};
@@ -50,7 +49,7 @@ __global__ void cuda_transform_reduce(T* block_results, std::size_t n_items,
   }
 }
 
-template <typename T, auto reduce>
+template <std::size_t block_size, typename T, auto reduce>
 __global__ void cuda_transform_reduce_final(T* result, T const* block_results,
                                             std::size_t n_block_results)
   requires Reduction<reduce, T>
@@ -78,9 +77,10 @@ __global__ void cuda_transform_reduce_final(T* result, T const* block_results,
   }
 }
 
+template <std::size_t block_size>
 class CudaExecutor {
-  static constexpr auto block_size = static_cast<std::size_t>(256);
-  static constexpr auto max_blocks = std::numeric_limits<int>::max() / block_size;
+  static constexpr auto max_blocks =
+      std::numeric_limits<int>::max() / block_size;
   static constexpr auto n_blocks(std::size_t N) {
     return std::min((N + block_size - 1) / block_size, max_blocks);
   }
@@ -98,8 +98,7 @@ class CudaExecutor {
   template <typename T, auto reduce, auto transform, typename... TransformArgs>
   auto transform_reduce(T init_val, std::size_t n_items,
                         TransformArgs... transform_args)
-    requires(Transform<transform, T, TransformArgs...> and
-             Reduction<reduce, T>)
+    requires(Transform<transform, T, TransformArgs...> and Reduction<reduce, T>)
   {
     auto dev_result = (T*){nullptr};
     CUDA_ERROR_CHECK(cudaMalloc(&dev_result, sizeof(T)));
@@ -107,11 +106,11 @@ class CudaExecutor {
     CUDA_ERROR_CHECK(
         cudaMalloc(&dev_block_results, n_blocks(n_items) * sizeof(T)));
 
-    cuda_transform_reduce<T, reduce, transform>
+    cuda_transform_reduce<block_size, T, reduce, transform>
         <<<n_blocks(n_items), block_size>>>(dev_block_results, n_items,
                                             transform_args...);
     CUDA_ERROR_CHECK(cudaGetLastError());
-    cuda_transform_reduce_final<T, reduce>
+    cuda_transform_reduce_final<block_size, T, reduce>
         <<<1, block_size>>>(dev_result, dev_block_results, n_blocks(n_items));
     CUDA_ERROR_CHECK(cudaGetLastError());
 

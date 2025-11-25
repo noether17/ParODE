@@ -17,7 +17,7 @@
 
 class CudaRKEmbeddedTest : public testing::Test {
  protected:
-  ParODE::CudaExecutor executor{};
+  ParODE::CudaExecutor<32> executor{};
 };
 
 /* Consistency tests (testing for double equality) are to ensure no accidental

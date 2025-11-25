@@ -10,7 +10,7 @@
 
 class CudaLeapfrogTest : public testing::Test {
  protected:
-  ParODE::CudaExecutor executor{};
+  ParODE::CudaExecutor<32> executor{};
 };
 
 TEST_F(CudaLeapfrogTest, LeapfrogSinusoidalConsistencyTest) {
