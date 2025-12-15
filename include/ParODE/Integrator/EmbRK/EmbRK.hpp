@@ -11,6 +11,9 @@
 #include "ParODE/State/State.hpp"
 
 namespace ParODE {
+/* This struct template implements the Embedded Runge-Kutta method described in
+ * Chapter II Section 4 of Solving Ordinary Differential Equations I by Hairer,
+ * et al. */
 template <ButcherTableau BT>
 struct EmbRK {
   template <typename ODEType, typename Output, typename ParallelExecutor,
@@ -24,7 +27,8 @@ struct EmbRK {
     static constexpr auto max_step_scale = 6.0;
     static constexpr auto min_step_scale = 0.33;
     static constexpr auto q = std::min(BT::p, BT::pt);
-    static auto const safety_factor = std::pow(0.38, (1.0 / (1.0 + q)));
+    static auto const safety_factor =
+        std::pow(0.38, (1.0 / (1.0 + q)));  // Hairer, page 168.
     auto ks = ResizedState<StateType, BT::n_stages * n_var>{};
 
     auto dt =
@@ -138,6 +142,7 @@ struct EmbRK {
 
     static constexpr auto add(ValueType a, ValueType b) { return a + b; }
 
+    /* Hairer, page 168. */
     template <typename ParallelExecutor>
     static auto rk_norm(ParallelExecutor& exe, StateType const& v,
                         StateType const& scale) {
@@ -167,6 +172,7 @@ struct EmbRK {
       df[i] -= f0[i];
     }
 
+    /* Hairer, page 169. */
     template <typename ODEType, typename ParallelExecutor>
       requires ODE<ODEType, ParallelExecutor, SpanType>
     static auto estimate_initial_step(ParallelExecutor& exe,
